@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Ideal Weight Pro - Advanced Calculator</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <!-- html2pdf.js -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap');
+        
+        body {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+            background-color: #fcfcfd;
+            color: #1a1a1a;
+        }
+
+        .main-card {
+            background: #ffffff;
+            border: 1px solid #f0f0f0;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.03);
+            border-radius: 24px;
+        }
+
+        .input-field {
+            transition: all 0.2s ease;
+            border: 1.5px solid #eee;
+        }
+
+        .input-field:focus {
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 4px rgba(79, 70, 229, 0.1);
+            outline: none;
+        }
+
+        .btn-hover {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .btn-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(79, 70, 229, 0.2);
+        }
+
+        .graph-container {
+            position: relative;
+            height: 300px;
+            width: 100%;
+        }
+
+        @media print {
+            .no-print { display: none; }
+        }
+    </style>
+</head>
+<body class="py-10 px-4">
+
+    <div id="capture-area" class="max-w-5xl mx-auto">
+        <!-- Header -->
+        <div class="text-center mb-10">
+            <h1 class="text-4xl font-extrabold tracking-tight text-gray-900">
+                Ideal Weight <span class="text-indigo-600">AI Calculator</span>
+            </h1>
+            <p class="mt-2 text-gray-500 font-medium">Professional health metrics using clinical formulas</p>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            <!-- Settings Panel -->
+            <div class="lg:col-span-4 space-y-6">
+                <div class="main-card p-8">
+                    <h2 class="text-lg font-bold mb-6 flex items-center gap-2">
+                        <span class="w-2 h-6 bg-indigo-600 rounded-full"></span>
+                        User Information
+                    </h2>
+                    
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Gender</label>
+                            <select id="gender" class="input-field w-full p-3.5 rounded-xl bg-gray-50 font-semibold">
+                                <option value="male">Male</option>
+                                <option value="female">Female</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Height (Inches)</label>
+                            <input type="number" id="height" placeholder="e.g. 70" class="input-field w-full p-3.5 rounded-xl bg-gray-50 font-semibold">
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Current Weight (kg)</label>
+                            <input type="number" id="currentWeight" placeholder="e.g. 75" class="input-field w-full p-3.5 rounded-xl bg-gray-50 font-semibold">
+                        </div>
+
+                        <button onclick="calculateMetrics()" class="no-print btn-hover w-full bg-indigo-600 text-white font-bold py-4 rounded-xl mt-4 shadow-lg shadow-indigo-100">
+                            Calculate Results
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Dashboard Panel -->
+            <div class="lg:col-span-8 space-y-6">
+                <!-- Top Metrics -->
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="main-card p-6 border-t-4 border-t-indigo-500">
+                        <p class="text-xs font-bold text-gray-400 uppercase">Avg. Ideal Weight</p>
+                        <h3 id="res-weight" class="text-3xl font-bold mt-1 text-gray-800">--</h3>
+                        <p class="text-xs text-gray-400 mt-2">Global Average</p>
+                    </div>
+                    <div class="main-card p-6 border-t-4 border-t-emerald-500">
+                        <p class="text-xs font-bold text-gray-400 uppercase">BMI Score</p>
+                        <h3 id="res-bmi" class="text-3xl font-bold mt-1 text-gray-800">--</h3>
+                        <div id="res-bmi-status" class="text-[10px] font-bold mt-2 px-2 py-0.5 rounded-full bg-gray-100 inline-block">IDLE</div>
+                    </div>
+                    <div class="main-card p-6 border-t-4 border-t-orange-500">
+                        <p class="text-xs font-bold text-gray-400 uppercase">Healthy Range</p>
+                        <h3 id="res-range" class="text-xl font-bold mt-1 text-gray-800">--</h3>
+                        <p class="text-xs text-gray-400 mt-2">18.5 - 25.0 BMI</p>
+                    </div>
+                </div>
+
+                <!-- Visualization -->
+                <div class="main-card p-8">
+                    <div class="flex justify-between items-center mb-6">
+                        <h3 class="text-lg font-bold">Formula Comparison</h3>
+                        <div class="flex gap-2 no-print">
+                            <button onclick="copyResults()" class="p-2 hover:bg-gray-100 rounded-lg transition" title="Copy Text">📋</button>
+                            <button onclick="downloadPDF()" class="p-2 hover:bg-gray-100 rounded-lg transition" title="Save PDF">📥</button>
+                        </div>
+                    </div>
+                    <div class="graph-container">
+                        <canvas id="weightChart"></canvas>
+                    </div>
+                </div>
+
+                <!-- Breakdown Table -->
+                <div class="main-card overflow-hidden">
+                    <table class="w-full text-left border-collapse">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="p-4 text-xs font-bold text-gray-500 uppercase">Formula</th>
+                                <th class="p-4 text-xs font-bold text-gray-500 uppercase">Ideal</th>
+                                <th class="p-4 text-xs font-bold text-gray-500 uppercase">Difference</th>
+                            </tr>
+                        </thead>
+                        <tbody id="table-body" class="divide-y divide-gray-100 text-sm">
+                            <!-- JS Injection -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let myChart = null;
+
+        // Enter Key Support for all inputs
+        document.querySelectorAll('input, select').forEach(element => {
+            element.addEventListener('keypress', (e) => {
+                if (e.key === 'Enter') calculateMetrics();
+            });
+        });
+
+        function calculateMetrics() {
+            const gender = document.getElementById('gender').value;
+            const height = parseFloat(document.getElementById('height').value);
+            const weight = parseFloat(document.getElementById('currentWeight').value);
+
+            if (!height || !weight) {
+                alert("Please fill all fields!");
+                return;
+            }
+
+            // Calculations Logic (Height is already in inches)
+            const heightOver5Ft = Math.max(0, height - 60);
+            const heightMeters = height * 0.0254;
+            
+            let formulas = {};
+            if (gender === 'male') {
+                formulas = {
+                    'Robinson': 52 + (1.9 * heightOver5Ft),
+                    'Miller': 56.2 + (1.41 * heightOver5Ft),
+                    'Devine': 50 + (2.3 * heightOver5Ft),
+                    'Hamwi': 48 + (2.7 * heightOver5Ft)
+                };
+            } else {
+                formulas = {
+                    'Robinson': 49 + (1.7 * heightOver5Ft),
+                    'Miller': 53.1 + (1.36 * heightOver5Ft),
+                    'Devine': 45.5 + (2.3 * heightOver5Ft),
+                    'Hamwi': 45.5 + (2.2 * heightOver5Ft)
+                };
+            }
+
+            const values = Object.values(formulas);
+            const avgIdeal = values.reduce((a, b) => a + b) / values.length;
+            const bmi = weight / (heightMeters * heightMeters);
+            const healthyMin = 18.5 * (heightMeters * heightMeters);
+            const healthyMax = 25 * (heightMeters * heightMeters);
+
+            // Update UI
+            document.getElementById('res-weight').innerText = avgIdeal.toFixed(1) + " kg";
+            document.getElementById('res-bmi').innerText = bmi.toFixed(1);
+            document.getElementById('res-range').innerText = `${healthyMin.toFixed(1)}-${healthyMax.toFixed(1)} kg`;
+
+            // BMI Status Logic
+            const bmiStatus = document.getElementById('res-bmi-status');
+            if(bmi < 18.5) { bmiStatus.innerText = "UNDERWEIGHT"; bmiStatus.className = "text-[10px] font-bold mt-2 px-2 py-0.5 rounded-full bg-blue-100 text-blue-600 inline-block"; }
+            else if(bmi < 25) { bmiStatus.innerText = "HEALTHY"; bmiStatus.className = "text-[10px] font-bold mt-2 px-2 py-0.5 rounded-full bg-green-100 text-green-600 inline-block"; }
+            else if(bmi < 30) { bmiStatus.innerText = "OVERWEIGHT"; bmiStatus.className = "text-[10px] font-bold mt-2 px-2 py-0.5 rounded-full bg-orange-100 text-orange-600 inline-block"; }
+            else { bmiStatus.innerText = "OBESE"; bmiStatus.className = "text-[10px] font-bold mt-2 px-2 py-0.5 rounded-full bg-red-100 text-red-600 inline-block"; }
+
+            // Update Table
+            const tbody = document.getElementById('table-body');
+            tbody.innerHTML = "";
+            for (let name in formulas) {
+                const diff = weight - formulas[name];
+                const diffLabel = diff > 0 ? `Lose ${diff.toFixed(1)}kg` : `Gain ${Math.abs(diff).toFixed(1)}kg`;
+                const diffClass = diff > 0 ? 'text-red-500' : 'text-green-500';
+                
+                tbody.innerHTML += `
+                    <tr class="hover:bg-gray-50 transition">
+                        <td class="p-4 font-medium text-gray-700">${name}</td>
+                        <td class="p-4 font-bold text-gray-900">${formulas[name].toFixed(1)} kg</td>
+                        <td class="p-4 font-semibold ${diffClass}">${diffLabel}</td>
+                    </tr>
+                `;
+            }
+
+            renderChart(formulas);
+        }
+
+        function renderChart(formulas) {
+            const ctx = document.getElementById('weightChart').getContext('2d');
+            
+            if (myChart) myChart.destroy();
+
+            myChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: Object.keys(formulas),
+                    datasets: [{
+                        label: 'kg',
+                        data: Object.values(formulas),
+                        backgroundColor: '#6366f1',
+                        borderRadius: 12,
+                        barThickness: 40
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: { legend: { display: false } },
+                    scales: {
+                        y: { 
+                            beginAtZero: false,
+                            grid: { display: false }
+                        },
+                        x: { grid: { display: false } }
+                    }
+                }
+            });
+        }
+
+        function copyResults() {
+            const weight = document.getElementById('res-weight').innerText;
+            const bmi = document.getElementById('res-bmi').innerText;
+            const range = document.getElementById('res-range').innerText;
+            
+            const text = `AI Health Report:\nIdeal Weight: ${weight}\nBMI: ${bmi}\nHealthy Range: ${range}\nCalculated by AI Pro Tool`;
+            navigator.clipboard.writeText(text);
+            alert("Results copied to clipboard!");
+        }
+
+        function downloadPDF() {
+            const element = document.getElementById('capture-area');
+            const opt = {
+                margin: 10,
+                filename: 'Health-Report.pdf',
+                image: { type: 'jpeg', quality: 1 },
+                html2canvas: { scale: 2, useCORS: true, letterRendering: true },
+                jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' }
+            };
+            
+            // Temporary hide buttons for clean PDF
+            const buttons = document.querySelectorAll('.no-print');
+            buttons.forEach(b => b.style.opacity = '0');
+
+            html2pdf().set(opt).from(element).save().then(() => {
+                buttons.forEach(b => b.style.opacity = '1');
+            });
+        }
+    </script>
+</body>
+</html>
